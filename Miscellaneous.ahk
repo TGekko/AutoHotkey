@@ -1,11 +1,11 @@
 #SingleInstance Force
 #NoTrayIcon
 
-;sendHotkey(value) {
-; SendLevel 1
-; SendInput value
-; SendLevel 0
-;}
+; sendHotkey(value) {
+;  SendLevel 1
+;  SendInput value
+;  SendLevel 0
+; }
 
 ; Borderlands 3
 #HotIf WinActive("ahk_exe Borderlands3.exe")
@@ -34,6 +34,10 @@
  F14::b ; Show Emote Menu
  +=::Send("{w down}")
  !1::Run("Miscellaneous\Minecraft\Sword_and_Food.ahk")
+
+; GTA V Enhanced
+#HotIf WinActive("ahk_exe GTA5_Enhanced.exe")
+ F14::Enter ; Confirm (UI)
 
 ; Hades
 #HotIf WinActive("ahk_exe Hades.exe")
@@ -67,15 +71,26 @@
  F15::4 ; Spell Hotbar Slot 4
  F16::1 ; Spell Hotbar Slot 1
 
+ ; Holdfast
+#hotIf WinActive("ahk_exe Holdfast NaW.exe")
+ holdfast_toggle := false
+ y:: {
+  holdfast_toggle := !holdfast_toggle
+  if(holdfast_toggle)
+   Send('{y up}{y down}')
+  else
+   Send('{y up}')
+ }
+
  ; League of Legends
 #HotIf WinActive("ahk_exe League of Legends.exe")
-F13::`  ; Recall (previously x - Player Attack Move Click)
-F14::^3 ; Dance
-F15::^1 ; Joke
-F16::^2 ; Taunt
-F17::^4 ; Laugh
-F18::^6 ; Mastery
-F19::U  ; Fist Bump 
+ F13::`  ; Recall (previously x - Player Attack Move Click)
+ F14::^3 ; Dance
+ F15::^1 ; Joke
+ F16::^2 ; Taunt
+ F17::^4 ; Laugh
+ F18::^6 ; Mastery
+ F19::U  ; Fist Bump 
 
 ; Lethal Company
 #HotIf WinActive("ahk_exe Lethal Company.exe")

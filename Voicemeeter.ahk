@@ -1,119 +1,109 @@
-; This script is a modified version of the script found here: https://gist.githubusercontent.com/dcragusa/f3ab67ba1ed692cb628d1ef45dc9fac1/raw/aa2537e71b699985915651aa236aefe30a3fea14/voicemeeter.ahk
 #SingleInstance Force
 #NoTrayIcon
 DetectHiddenWindows true
 
-WinWait "ahk_exe voicemeeter8.exe"  ; wait for voicemeeter
+; Wait for Voicemeeter.
+WinWait "ahk_exe voicemeeter8.exe"
 
-DllLoad := DllCall("LoadLibrary", "Str", "C:\Program Files (x86)\VB\Voicemeeter\VoicemeeterRemote64.dll")
+; Load the Voicemeeter Remote DLL, Login, and Logout OnExit.
+DllCall("LoadLibrary", "Str", "C:\Program Files (x86)\VB\Voicemeeter\VoicemeeterRemote64.dll")
+DllCall("VoicemeeterRemote64\VBVMR_Login")
+OnExit((*) => DllCall("VoicemeeterRemote64\VBVMR_Logout"))
 
-VMLogin()
-OnExit(VMLogout)
+; Storage for parameters to lower the need to read parameters consecutively.
+storage := Map()
 
-VMLogin() {
- Login := DllCall("VoicemeeterRemote64\VBVMR_Login")
+/** Gets a value from Voicemeeter.
+ * @param {string} request - The parameter name.
+ * @returns {number} The retrieved value.
+ * @example VMGet("Bus[1].mode.normal")
+ */
+VMGet(request) {
+ if(DllCall("VoicemeeterRemote64\VBVMR_IsParametersDirty", "Int"))
+  storage.clear()
+ if(storage.has(request))
+  return storage.get(request)
+ DllCall("VoicemeeterRemote64\VBVMR_GetParameterFloat", "AStr", request, "Float*", &get:=0, "Int")
+ storage.set(request, get)
+ return get
 }
 
-VMLogout(ExitReason, ExitCode) {
- Logout := DllCall("VoicemeeterRemote64\VBVMR_Logout")
+/** Sets a value in Voicemeeter.
+ * @param {string} request - The parameter name.
+ * @param {number} value - The value to apply.
+ * @example VMSet("Bus[1].mode.nomral", 1)
+ */
+VMSet(request, value) {
+ Loop {
+  if(DllCall("VoicemeeterRemote64\VBVMR_SetParameterFloat", "AStr", request, "Float", value, "Int") == 0)
+   break
+  Sleep(5)
+ } Until(A_Index = 10)
+ storage.set(request, value)
 }
 
-clamp(min, value, max) {
- if(min > value) {
-  value := min
- } else if(max < value) {
-  value := max
- }
- return value
-}
+/** Keeps a number within a specified range.
+ * @param {number} min - The minimum allowed value.
+ * @param {number} value - The number to clamp.
+ * @param {number} max - The maximum allowed value.
+ * @returns {number} The clamped value.
+ * @example clamp(0, my_value, 100)
+ */
+clamp(min, value, max) => min > value ? min : max < value ? max : value
 
-ApplyVolume(volume, mod:=0) {
- current := 0.0
- get := Buffer(8)
- DllCall("VoicemeeterRemote64\VBVMR_IsParametersDirty")
- if(mod = 2) {
-  DllCall("VoicemeeterRemote64\VBVMR_GetParameterFloat", "AStr", "Strip[5].Gain", "Ptr", get)
-  current := clamp(-60.0, NumGet(get, 0, "Float")+volume, 12.0)
-  DllCall("VoicemeeterRemote64\VBVMR_SetParameterFloat", "AStr", "Strip[5].Gain", "Float", current)
- } else {
+/** Sets the volume.
+ * @param {number} volume - The volume value or adjustment amount.
+ * @param {number} [mod=0] - The modification mode:
+ * @example
+ *  0 ; Directly sets the Bus volume to `volume` and resets the Primary Input volume.
+ *  1 ; Modifies the Bus volume by `volume`.
+ *  2 ; Modifies the Primary Input volume by `volume`.
+ */
+volume(volume, mod:=0) {
+ if(mod = 2)
+  VMSet("Strip[5].Gain", clamp(-60, VMGet("Strip[5].Gain")+volume, 12))
+ else {
+  if(mod = 0)
+   VMSet("Strip[5].Gain", 0)
   Loop {
-   bus := A_Index-1
-   if(mod = 0) {
-    current := volume
-    DllCall("VoicemeeterRemote64\VBVMR_SetParameterFloat", "AStr", "Strip[5].Gain", "Float", 0.0)
-   } else {
-    DllCall("VoicemeeterRemote64\VBVMR_GetParameterFloat", "AStr", "Bus[" bus "].Gain", "Ptr", get)
-    current := clamp(-60.0, NumGet(get, 0, "Float")+volume, 12.0)
-   }
-   DllCall("VoicemeeterRemote64\VBVMR_SetParameterFloat", "AStr", "Bus[" bus "].Gain", "Float", current)   
+   request := "Bus[" (A_Index-1) "].Gain"
+   VMSet(request, mod = 0 ? volume : clamp(-60, VMGet(request)+volume, 12))
   } Until(A_Index = 5)
  }
- DllCall("VoicemeeterRemote64\VBVMR_IsParametersDirty")
 }
-
-solo := true
-toggleSolo() {
- global solo
- if(solo) {
-  DllCall("VoicemeeterRemote64\VBVMR_SetParameterFloat", "AStr", "Bus[0].Mute", "Float", 0.0)
-  DllCall("VoicemeeterRemote64\VBVMR_SetParameterFloat", "AStr", "Bus[1].Mute", "Float", 0.0)
-  DllCall("VoicemeeterRemote64\VBVMR_SetParameterFloat", "AStr", "Bus[2].Mute", "Float", 0.0)
-  DllCall("VoicemeeterRemote64\VBVMR_SetParameterFloat", "AStr", "Bus[3].Mute", "Float", 0.0)
-  DllCall("VoicemeeterRemote64\VBVMR_SetParameterFloat", "AStr", "Bus[4].Mute", "Float", 1.0)
-  solo := false
- } else {
-  DllCall("VoicemeeterRemote64\VBVMR_SetParameterFloat", "AStr", "Bus[0].Mute", "Float", 1.0)
-  DllCall("VoicemeeterRemote64\VBVMR_SetParameterFloat", "AStr", "Bus[1].Mute", "Float", 1.0)
-  DllCall("VoicemeeterRemote64\VBVMR_SetParameterFloat", "AStr", "Bus[2].Mute", "Float", 1.0)
-  DllCall("VoicemeeterRemote64\VBVMR_SetParameterFloat", "AStr", "Bus[3].Mute", "Float", 1.0)
-  DllCall("VoicemeeterRemote64\VBVMR_SetParameterFloat", "AStr", "Bus[4].Mute", "Float", 0.0)
-  solo := true
- }
- if(GetKeyState("Shift")) {
-  if(solo) {
-   MsgBox("Solo: Enabled")
-  } else {
-   MsgBox("Solo: Disabled")
-  }
- }
-}
-toggleSolo()
 
 #HotIf WinExist("ahk_exe voicemeeter8.exe")
  ^Backspace::
- ^NumpadDot::{
-  DllCall("VoicemeeterRemote64\VBVMR_SetParameterFloat", "AStr", "Command.Restart", "Float", 1.0)
- }
- ^NumpadAdd::ApplyVolume(1.44, 1)
- ^=::ApplyVolume(1.44, 1)
- ^NumpadSub::ApplyVolume(-1.44, 1)
- ^-::ApplyVolume(-1.44, 1)
- ^+NumpadAdd::ApplyVolume(1, 2)
- ^+=::ApplyVolume(1, 2)
- ^+NumpadSub::ApplyVolume(-1, 2)
- ^+-::ApplyVolume(-1, 2)
- ^Numpad0::ApplyVolume(-60.0)
- ^`::ApplyVolume(-60.0)
- ^Numpad1::ApplyVolume(-52.8)
- ^1::ApplyVolume(-52.8)
- ^Numpad2::ApplyVolume(-45.6)
- ^2::ApplyVolume(-45.6)
- ^Numpad3::ApplyVolume(-38.4)
- ^3::ApplyVolume(-38.4)
- ^Numpad4::ApplyVolume(-31.2)
- ^4::ApplyVolume(-31.2)
- ^Numpad5::ApplyVolume(-24.0)
- ^5::ApplyVolume(-24.0)
- ^Numpad6::ApplyVolume(-16.8)
- ^6::ApplyVolume(-16.8)
- ^Numpad7::ApplyVolume(-9.6)
- ^7::ApplyVolume(-9.6)
- ^Numpad8::ApplyVolume(-2.4)
- ^8::ApplyVolume(-2.4)
- ^Numpad9::ApplyVolume(4.8)
- ^9::ApplyVolume(4.8)
- ^NumpadMult::ApplyVolume(12.0)
- ^0::ApplyVolume(12.0)
- ^NumpadDiv::toggleSolo()
- ^+NumpadDiv::toggleSolo()
+ ^NumpadDot::VMSet("Command.Restart", 1)
+ ^NumpadDiv::VMSet("Bus[1].Mute", VMGet("Bus[1].Mute") ? 0 : 1)
+ ^NumpadAdd::volume(1.44, 1)
+ ^=::volume(1.44, 1)
+ ^NumpadSub::volume(-1.44, 1)
+ ^-::volume(-1.44, 1)
+ ^+NumpadAdd::volume(1.44, 2)
+ ^+=::volume(1.44, 2)
+ ^+NumpadSub::volume(-1.44, 2)
+ ^+-::volume(-1.44, 2)
+ ^Numpad0::volume(-60.0)
+ ^`::volume(-60.0)
+ ^Numpad1::volume(-52.8)
+ ^1::volume(-52.8)
+ ^Numpad2::volume(-45.6)
+ ^2::volume(-45.6)
+ ^Numpad3::volume(-38.4)
+ ^3::volume(-38.4)
+ ^Numpad4::volume(-31.2)
+ ^4::volume(-31.2)
+ ^Numpad5::volume(-24.0)
+ ^5::volume(-24.0)
+ ^Numpad6::volume(-16.8)
+ ^6::volume(-16.8)
+ ^Numpad7::volume(-9.6)
+ ^7::volume(-9.6)
+ ^Numpad8::volume(-2.4)
+ ^8::volume(-2.4)
+ ^Numpad9::volume(4.8)
+ ^9::volume(4.8)
+ ^NumpadMult::volume(12.0)
+ ^0::volume(12.0)
 #HotIf
