@@ -76,34 +76,34 @@ volume(volume, mod:=0) {
  ^Backspace::
  ^NumpadDot::VMSet("Command.Restart", 1)
  ^NumpadDiv::VMSet("Bus[1].Mute", VMGet("Bus[1].Mute") ? 0 : 1)
- ^NumpadAdd::volume(1.44, 1)
- ^=::volume(1.44, 1)
- ^NumpadSub::volume(-1.44, 1)
- ^-::volume(-1.44, 1)
- ^+NumpadAdd::volume(1.44, 2)
- ^+=::volume(1.44, 2)
- ^+NumpadSub::volume(-1.44, 2)
- ^+-::volume(-1.44, 2)
- ^Numpad0::volume(-60.0)
- ^`::volume(-60.0)
- ^Numpad1::volume(-52.8)
- ^1::volume(-52.8)
- ^Numpad2::volume(-45.6)
- ^2::volume(-45.6)
- ^Numpad3::volume(-38.4)
- ^3::volume(-38.4)
- ^Numpad4::volume(-31.2)
- ^4::volume(-31.2)
- ^Numpad5::volume(-24.0)
- ^5::volume(-24.0)
- ^Numpad6::volume(-16.8)
- ^6::volume(-16.8)
- ^Numpad7::volume(-9.6)
- ^7::volume(-9.6)
- ^Numpad8::volume(-2.4)
- ^8::volume(-2.4)
- ^Numpad9::volume(4.8)
- ^9::volume(4.8)
- ^NumpadMult::volume(12.0)
- ^0::volume(12.0)
+ ^NumpadAdd::
+ ^=::volume(1.2, 1)
+ ^NumpadSub::
+ ^-::volume(-1.2, 1)
+ ^+NumpadAdd::
+ ^+=::volume(1.2, 2)
+ ^+NumpadSub::
+ ^+-::volume(-1.2, 2)
+ ^Numpad0::
+ ^`::volume(-60)
+ ^Numpad1::
+ ^1::volume(-54)
+ ^Numpad2::
+ ^2::volume(-48)
+ ^Numpad3::
+ ^3::volume(-42)
+ ^Numpad4::
+ ^4::volume(-36)
+ ^Numpad5::
+ ^5::volume(-30)
+ ^Numpad6::
+ ^6::volume(-24)
+ ^Numpad7::
+ ^7::volume(-18)
+ ^Numpad8::
+ ^8::volume(-12)
+ ^Numpad9::
+ ^9::volume(-6)
+ ^NumpadMult::
+ ^0::volume(0)
 #HotIf
