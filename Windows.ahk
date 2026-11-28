@@ -396,6 +396,7 @@ ProcessResume(wintitle := 'A') {
 ^#,::activateWindowProfile("Default")
 
 ; Adjust Volume
+#HotIf !WinExist("ahk_exe voicemeeter8.exe")
 ^0::SoundSetVolume(0)
 ^1::SoundSetVolume(10)
 ^2::SoundSetVolume(20)
@@ -422,6 +423,7 @@ ProcessResume(wintitle := 'A') {
 ^NumpadMult::SoundSetVolume(100)
 ^NumpadAdd::SoundSetVolume("+2")
 ^NumpadSub::SoundSetVolume("-2")
+#HotIf
 
 ; Center active window horizontally
 #Numpad0::activeMoveTo(0.5)
