@@ -2,40 +2,15 @@
 #NoTrayIcon
 DetectHiddenWindows true
 
-; Wait for Voicemeeter.
-WinWait "ahk_exe voicemeeter8.exe"
-
 ; Load the Voicemeeter Remote DLL, Login, and Logout OnExit.
 DllCall("LoadLibrary", "Str", "C:\Program Files (x86)\VB\Voicemeeter\VoicemeeterRemote64.dll")
 OnExit((*) => DllCall("VoicemeeterRemote64\VBVMR_Logout"))
+DLLCall("VoicemeeterRemote64\VBVMR_Login")
 
 ; An airlock for checking that you're logged in. See EnsureLogin().
 global loggedin := [false, false]
 ; Storage for parameters to lower the need to read parameters consecutively.
 global storage := Map()
-
-/** Ensures a consistent connection to the Voicemeeter Remote API.
- * @example SetTimer(EnsureLogin, 2000)
- */
-EnsureLogin() {
- global loggedin
- if(DllCall("VoicemeeterRemote64\VBVMR_GetVoicemeeterType", "Int*", &temp:=0, "Int") = 0) {
-  loggedin[1] := true
-  loggedin[2] := true
- } else {
-  if(loggedin[2]) {
-   DllCall("VoicemeeterRemote64\VBVMR_Logout")
-   loggedin[1] := false
-   loggedin[2] := false
-  }
-  if(!loggedin[1]) {
-   if(DLLCall("VoicemeeterRemote64\VBVMR_Login", "Int") >= 0) {
-    loggedin[1] := true
-   }
-  }
- }
-}
-SetTimer(EnsureLogin, 2000)
 
 /** Gets a value from Voicemeeter.
  * @param {string} request - The parameter name.
